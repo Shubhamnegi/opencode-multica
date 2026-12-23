@@ -4,6 +4,37 @@ A Docker image with [OpenCode](https://opencode.ai), [Claude Code](https://code.
 
 ---
 
+## What is in the image (and what is not)
+
+This image is **public**. It contains only public tools, each pinned to a version
+(see the `ARG` lines in the `Dockerfile` and `/etc/worker-tool-versions` inside the image):
+
+| Tool | Purpose |
+|---|---|
+| `multica`, `opencode`, `claude`, `hermes`, `kiro-cli` | Multica daemon and agent runtimes |
+| `uv`, `uvx` | Run Python MCP servers on demand, for example `uvx mcp-atlassian==<version>` |
+| `github-mcp-server` | GitHub MCP server (Go binary, not on PyPI or npm) |
+| `gh`, `git`, `jq`, `ripgrep`, `procps`, `node`, `python3` | General worker tooling |
+
+It deliberately contains **no credentials, no private code and no configuration**.
+CI fails the build if a credential-like environment variable or file is present.
+Supply credentials and private tools at deploy time instead, for example with
+Kubernetes Secrets, a ConfigMap-driven init container and persistent volumes.
+
+Because MCP servers such as `mcp-atlassian` are launched through the agent's MCP
+configuration, they do not need to be pre-installed. Set `UV_CACHE_DIR` to a
+persistent path so packages are downloaded once.
+
+The container runs the Multica daemon as PID 1 when started with no arguments.
+Pass a command to run it instead, for example `docker run IMAGE multica login`.
+
+## CI
+
+Pull requests build the amd64 image and run `scripts/smoke-test.sh` without pushing.
+Pushes to `main` also publish a multi-architecture image tagged `sha-<commit>`.
+
+---
+
 ## Prerequisites
 
 - Docker installed on your machine
