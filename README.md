@@ -1,6 +1,6 @@
-# Multica Docker Image with OpenCode, Claude Code, and Hermes Agent
+# Multica Docker Image with OpenCode, Claude Code, Hermes Agent, and Kiro CLI
 
-A Docker image with [OpenCode](https://opencode.ai), [Claude Code](https://code.claude.com), and [Hermes Agent](https://hermes-agent.nousresearch.com) pre-installed alongside the [Multica](https://multica.ai) daemon. Run any of these coding agents as a managed Multica runtime without installing anything on your host machine.
+A Docker image with [OpenCode](https://opencode.ai), [Claude Code](https://code.claude.com), [Hermes Agent](https://hermes-agent.nousresearch.com), and [Kiro CLI](https://kiro.dev/cli/) pre-installed alongside the [Multica](https://multica.ai) daemon. Run any of these coding agents as a managed Multica runtime without installing anything on your host machine.
 
 ---
 
@@ -10,6 +10,7 @@ A Docker image with [OpenCode](https://opencode.ai), [Claude Code](https://code.
 - A [Multica account](https://multica.ai) (cloud or self-hosted)
 - An [OpenRouter API key](https://openrouter.ai/keys) (for Claude Code and Hermes Agent via OpenRouter)
 - Alternatively, individual provider keys (Anthropic, OpenAI, etc.) for direct provider access
+- A [Kiro API key](https://kiro.dev/docs/cli/headless/) (for Kiro CLI headless use)
 
 ---
 
@@ -19,6 +20,12 @@ A Docker image with [OpenCode](https://opencode.ai), [Claude Code](https://code.
 git clone https://github.com/Shubhamnegi/opencode-multica.git
 cd opencode-multica
 docker build -t multica-agents .
+```
+
+Kiro CLI is pinned in the `Dockerfile` (`KIRO_CLI_VERSION`). To install a different release, pass it as a build argument:
+
+```bash
+docker build --build-arg KIRO_CLI_VERSION=3.13.0 -t multica-agents .
 ```
 
 ---
@@ -89,6 +96,29 @@ docker run -it \
 ```
 
 Follow the in-TUI prompts to select your provider. Exit once configured — credentials are saved to the `opencode-data` volume.
+
+**Step 6: Configure Kiro CLI**
+
+Kiro CLI runs headless with an API key, so no browser login is needed. Pass the key as an environment variable and verify the install:
+
+```bash
+docker run --rm \
+  -e KIRO_API_KEY=your_kiro_api_key_here \
+  multica-agents \
+  kiro-cli --version
+```
+
+Run a non-interactive prompt (always name the harness and trust only the tools you need):
+
+```bash
+docker run --rm \
+  -e KIRO_API_KEY=your_kiro_api_key_here \
+  -v $(pwd):/workspace \
+  multica-agents \
+  kiro-cli chat --v3 --no-interactive --trust-tools=read_file,grep_search "Summarize this repository"
+```
+
+Never bake the key into the image or commit it. In Kubernetes, supply it from a Secret.
 
 ---
 
@@ -177,6 +207,7 @@ docker run -d \
 | `ANTHROPIC_AUTH_TOKEN` | Auth token for Claude Code (set to your OpenRouter API key) | — |
 | `ANTHROPIC_API_KEY` | Anthropic API key — must be set to `""` when using OpenRouter | — |
 | `OPENAI_API_KEY` | OpenAI API key (if using OpenAI models) | — |
+| `KIRO_API_KEY` | Kiro API key for headless `kiro-cli` runs | — |
 
 ---
 
