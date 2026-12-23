@@ -30,9 +30,18 @@ expect hermes-commit     "$(git -C /root/.hermes/hermes-agent rev-parse HEAD 2>&
 if env | grep -iE '(API_KEY|TOKEN|SECRET|PASSWORD)=' | grep -vE '^(PATH|DEBIAN)' >/dev/null; then
   bad "credential-like environment variable present (names only): $(env | grep -iE '(API_KEY|TOKEN|SECRET|PASSWORD)=' | cut -d= -f1 | tr '\n' ' ')"
 fi
+# Files that are credentials by their name.
 found=$(find /root /home /etc /opt /usr/local /workspace -xdev \
-  \( -name '.env' -o -name '.netrc' -o -name '.git-credentials' -o -name 'id_rsa' -o -name 'id_ed25519' -o -name 'credentials' \) \
+  \( -name '.netrc' -o -name '.git-credentials' -o -name 'id_rsa' -o -name 'id_ed25519' -o -name 'credentials' \) \
   -not -path '*/node_modules/*' -not -path '*/site-packages/*' -not -path '*/hermes-agent/*' -not -path '*/ssl/*' 2>/dev/null)
 [ -z "$found" ] || bad "credential-like files present: $found"
+
+# .env files are allowed (the Hermes installer copies its public .env.example template),
+# but none may assign a value to a credential-named variable. Names only are printed.
+while IFS= read -r envfile; do
+  hits=$(grep -hE '^[[:space:]]*(export[[:space:]]+)?[A-Za-z0-9_]*(API_KEY|TOKEN|SECRET|PASSWORD|PRIVATE_KEY)[A-Za-z0-9_]*=[^[:space:]#]+' "$envfile" 2>/dev/null | cut -d= -f1 | tr '\n' ' ')
+  [ -z "$hits" ] || bad "$envfile assigns credential-named variables: $hits"
+done < <(find /root /home /etc /opt /usr/local /workspace -xdev -name '.env' \
+  -not -path '*/node_modules/*' -not -path '*/site-packages/*' 2>/dev/null)
 
 [ "$fail" -eq 0 ] && echo "smoke test passed" || { echo "smoke test FAILED" >&2; exit 1; }
