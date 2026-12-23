@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-venv \
     build-essential \
     xz-utils \
+    unzip \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -32,6 +33,15 @@ RUN curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --s
 
 # Install multica CLI
 RUN curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
+
+# Install Kiro CLI (pinned; override with --build-arg KIRO_CLI_VERSION=x.y.z).
+# The official installer verifies the package SHA-256 and picks the glibc or
+# musl build for the target architecture. Authenticate at runtime with the
+# KIRO_API_KEY environment variable; never bake credentials into the image.
+ARG KIRO_CLI_VERSION=3.13.0
+RUN curl -fsSL https://cli.kiro.dev/install \
+      | bash -s -- --version "${KIRO_CLI_VERSION}" --force --no-modify-path \
+    && kiro-cli --version
 
 WORKDIR /workspace
 
