@@ -1,0 +1,4 @@
+# Only the entrypoint is copied into the image. Keep everything else, in
+# particular any local .env or credential file, out of the build context.
+*
+!entrypoint.sh
